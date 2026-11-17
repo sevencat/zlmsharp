@@ -12,7 +12,7 @@ using ZlmSharp.Server;
 namespace ZlmSharp.Tests;
 
 /// <summary>
-/// 录像 API：路径归一化（不返回文件系统绝对路径）、getRecordList、/record 文件访问。
+/// 录像 API：路径归一化（不返回文件系统绝对路径）、getRecordList、录像文件访问。
 /// </summary>
 public class RecordApiTests
 {
@@ -159,7 +159,77 @@ public class RecordApiTests
         }
     }
 
-    private static async Task<WebApplication> StartHostAsync(string recordRoot)
+    [Fact]
+    public async Task HlsSavePath_MovesHlsOutput_AndKeepsItServable()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "zlmsharp-record-" + Guid.NewGuid().ToString("N"));
+        var hlsRoot = Path.Combine(Path.GetTempPath(), "zlmsharp-hls-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        Directory.CreateDirectory(hlsRoot);
+
+        var app = await StartHostAsync(root, options => options.Protocol.HlsSavePath = hlsRoot);
+
+        try
+        {
+            using var client = new HttpClient();
+            var address = GetAddress(app);
+
+            var registry = app.Services.GetRequiredService<MediaSourceRegistry>();
+            var source = registry.GetOrCreate(StreamKey.Create(null, "live", "cam"), "rtmp");
+            source.AddFrame(MediaFrame.Create(
+                TestData.AnnexBConfig(), TrackType.Video, CodecId.H264, 0, 0, FrameFlags.Config | FrameFlags.Key));
+            source.AddFrame(MediaFrame.Create(
+                TestData.AnnexBKeyFrame(), TrackType.Video, CodecId.H264, 0, 0, FrameFlags.Key));
+
+            using var start = JsonDocument.Parse(
+                await client.GetStringAsync($"{address}/index/api/startRecord?app=live&stream=cam&type=4"));
+            Assert.Equal(0, start.RootElement.GetProperty("code").GetInt32());
+
+            var hlsPath = start.RootElement.GetProperty("data").GetProperty("hlsPath").GetString();
+            Assert.False(string.IsNullOrEmpty(hlsPath));
+            Assert.StartsWith("live/cam/hls/", hlsPath);
+            Assert.DoesNotContain('\\', hlsPath!);
+
+            // 实际落在 hls_save_path 下的 {app}/{stream}/hls，录像根目录里不再有 hls 目录
+            var hlsDirectory = Path.Combine(hlsRoot, "live", "cam", "hls");
+            for (var attempt = 0; attempt < 40 && !Directory.Exists(hlsDirectory); attempt++)
+            {
+                await Task.Delay(50);
+            }
+
+            Assert.True(Directory.Exists(hlsDirectory));
+            Assert.False(Directory.Exists(Path.Combine(root, "live", "cam", "hls")));
+
+            var files = app.Services.GetRequiredService<ZlmSharp.Recording.RecordFileService>();
+            Assert.Equal(hlsRoot, files.HlsRoot);
+
+            // 相对路径仍能解析到 HLS 根目录内的真实文件（/record 前缀可播放）
+            var segment = Directory.GetFiles(hlsDirectory).OrderBy(item => item, StringComparer.Ordinal).First();
+            var relative = $"live/cam/hls/{Path.GetFileName(segment)}";
+            Assert.Equal(segment, files.ResolveFile(relative));
+            Assert.Null(files.ResolveFile("../etc/passwd"));
+        }
+        finally
+        {
+            await app.StopAsync();
+            await app.DisposeAsync();
+            TryDelete(root);
+            TryDelete(hlsRoot);
+        }
+    }
+
+    private static void TryDelete(string directory)
+    {
+        try
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+        catch (IOException)
+        {
+        }
+    }
+
+    private static async Task<WebApplication> StartHostAsync(string recordRoot, Action<AppOptions>? configure = null)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
@@ -169,11 +239,11 @@ public class RecordApiTests
         options.Rtmp.Port = 0;
         options.Rtsp.Port = 0;
         options.Protocol.Mp4SavePath = recordRoot;
+        configure?.Invoke(options);
 
         builder.Services.AddZlmSharp(o =>
         {
             o.Options = options;
-            o.ConfigureLogging = false;
             o.RegisterStreamListeners = false;
         });
 

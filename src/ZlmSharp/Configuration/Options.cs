@@ -204,7 +204,8 @@ public sealed class ProtocolOptions
 
     public string Mp4SavePath { get; set; } = "./www";
 
-    public string HlsSavePath { get; set; } = "./www";
+    /// <summary>HLS 输出根目录；留空表示与 <see cref="Mp4SavePath"/> 相同（同一个录像根目录）。</summary>
+    public string HlsSavePath { get; set; } = string.Empty;
 }
 
 /// <summary>

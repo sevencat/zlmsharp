@@ -37,7 +37,6 @@ internal sealed class TestHost : IAsyncDisposable
         builder.Services.AddZlmSharp(o =>
         {
             o.Options = options;
-            o.ConfigureLogging = false;
         });
 
         var app = builder.Build();

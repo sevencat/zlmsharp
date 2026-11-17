@@ -18,6 +18,13 @@
   <ItemGroup>
     <Compile Include="..\ZlmSharp.Cli\CliApplication.cs" Link="Hosting\CliApplication.cs" />
     <Compile Include="..\ZlmSharp.Cli\CliArguments.cs" Link="Hosting\CliArguments.cs" />
+    <Compile Include="..\ZlmSharp.Cli\Logging\NLogSetup.cs" Link="Hosting\Logging\NLogSetup.cs" />
+  </ItemGroup>
+
+  <!-- 与 ZlmSharp.Cli 一致：日志由宿主装配 -->
+  <ItemGroup>
+    <PackageReference Include="NLog" Version="6.2.2" />
+    <PackageReference Include="NLog.Extensions.Logging" Version="6.2.2" />
   </ItemGroup>
 
   <ItemGroup>

@@ -228,7 +228,6 @@ public class AdminPageTests
         builder.Services.AddZlmSharp(o =>
         {
             o.Options = options;
-            o.ConfigureLogging = false;
             o.RegisterStreamListeners = false;
         });
 

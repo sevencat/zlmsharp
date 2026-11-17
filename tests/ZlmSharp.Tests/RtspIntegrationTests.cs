@@ -174,7 +174,6 @@ public class RtspIntegrationTests
         builder.Services.AddZlmSharp(o =>
         {
             o.Options = options;
-            o.ConfigureLogging = false;
         });
 
         var app = builder.Build();

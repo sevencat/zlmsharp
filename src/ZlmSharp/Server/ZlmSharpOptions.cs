@@ -26,12 +26,6 @@ public sealed class ZlmSharpOptions
     /// <summary>在加载结果上再改一次（嵌入式场景覆盖若干字段）。</summary>
     public Action<AppOptions>? ConfigureOptions { get; set; }
 
-    /// <summary>是否由 zlmsharp 配置 NLog；嵌入到已有日志体系时可设为 false。</summary>
-    public bool ConfigureLogging { get; set; } = true;
-
-    /// <summary>配置 NLog 时是否清空宿主已有日志 provider（独立运行时应为 true）。</summary>
-    public bool ClearOtherLoggingProviders { get; set; }
-
     /// <summary>是否注册 RTSP/RTMP 裸 TCP 监听（嵌入到自己已有端口管理时可关闭）。</summary>
     public bool RegisterStreamListeners { get; set; } = true;
 }

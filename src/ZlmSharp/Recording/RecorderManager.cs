@@ -119,7 +119,8 @@ public sealed class RecorderManager : IDisposable
                 RecordPaths.ResolveRoot(_options),
                 _logger,
                 _options.Hls.SegDuration,
-                _options.Hls.SegNum);
+                _options.Hls.SegNum,
+                RecordPaths.ResolveHlsRoot(_options));
 
             session.Start();
             _sessions[key] = session;

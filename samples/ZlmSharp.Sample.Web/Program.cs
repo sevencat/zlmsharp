@@ -7,7 +7,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddZlmSharp(options =>
 {
     // 不指定 ConfigPath/EnvPath 时，缺省读 exe 同目录的 zlmsharp.ini 与 .env（不存在自动生成）
-    options.ConfigureLogging = false;      // 沿用宿主日志体系（NLog/Serilog/默认控制台都行）
+    // 日志沿用宿主日志体系（NLog/Serilog/默认控制台都行），库本身不装配日志实现
     options.RegisterStreamListeners = false; // 端口由宿主统一管理，避免和宿主进程冲突
 });
 

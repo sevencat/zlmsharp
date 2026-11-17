@@ -98,8 +98,10 @@ public static class DefaultConfig
         ts_demand=0
         fmp4_demand=0
         mp4_max_second=3600
+        # MP4/FLV 录像根目录（.env 的 ZLM_RECORD_ROOT 优先）
         mp4_save_path=./www
-        hls_save_path=./www
+        # HLS 输出根目录（留空 = 与 mp4_save_path 相同）
+        hls_save_path=
 
         [proxy]
         # 启动即拉的代理列表：app/stream=rtmp://... ; app/stream=rtsp://...

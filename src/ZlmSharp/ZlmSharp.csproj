@@ -15,9 +15,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- 推理引擎不在此引用：核心库只定义 IYoloBackendFactory，具体适配器作为独立项目接入 -->
-    <PackageReference Include="NLog" Version="6.2.2" />
-    <PackageReference Include="NLog.Extensions.Logging" Version="6.2.2" />
+    <!-- 推理引擎不在此引用：核心库只定义 IYoloBackendFactory，具体适配器作为独立项目接入。
+         日志实现（NLog 等）也不在此引用：媒体库只依赖 Microsoft.Extensions.Logging 抽象，
+         由宿主统一装配。 -->
   </ItemGroup>
 
   <ItemGroup>

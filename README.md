@@ -293,8 +293,8 @@ process environment  >  .env  >  zlmsharp.ini  >  built-in defaults
 | `enable_fmp4` | `0` | Generate fMP4 |
 | `hls_demand` / `rtsp_demand` / `rtmp_demand` / `ts_demand` / `fmp4_demand` | `0` | Generate that protocol on demand (only while watched) |
 | `mp4_max_second` | `3600` | MP4 segment length (s) |
-| `mp4_save_path` | `./www` | Recording root (overridable via `ZLM_RECORD_ROOT`) |
-| `hls_save_path` | `./www` | HLS output folder |
+| `mp4_save_path` | `./www` | MP4/FLV recording root (overridable via `ZLM_RECORD_ROOT`) |
+| `hls_save_path` | empty = same as `mp4_save_path` | HLS output root (`{app}/{stream}/hls/`); set it to put HLS on another disk |
 
 ### `[proxy]` (pull proxy)
 
@@ -498,8 +498,10 @@ onDemandProxy.Unregister(StreamKey.Create(null, "live", "cam3"));
 
 ## Recording
 
-- `startRecord?app=&stream=&type=&max_second=` starts recording an online stream; files land in `ZLM_RECORD_ROOT` (fallback `protocol.mp4_save_path`) under `app/stream/yyyy-MM-dd/`.
+- `startRecord?app=&stream=&type=&max_second=` starts recording an online stream; files land in `ZLM_RECORD_ROOT` (fallback `protocol.mp4_save_path`, fallback `./www`) under `app/stream/yyyy-MM-dd/`.
+- HLS goes to `{hls_save_path}/{app}/{stream}/hls/`; `protocol.hls_save_path` empty means "same root as MP4/FLV", and `ZLM_RECORD_ROOT` overrides both (a relative path always resolves against the exe folder).
 - `mp4Path` / `flvPath` / `hlsPath` in API responses are **normalized paths relative to the record root** (`/` separated, no drive letter or prefix, e.g. `live/cam/2026-11-04/20-15-08-001.mp4`); append to `http://host:port/record/` to play or download (same for `rootPath` from `getMp4RecordFile`).
+- HTTP access stays on `/record/{relative path}` (no front-end change); only the on-disk locations are configurable. When `hls_save_path` points outside the record root, `hlsPath` is still a normalized path and is resolved against the HLS root, so `/record/{hlsPath}` keeps working.
 - MP4 samples use AVCC (`avcC` + `esds`), FLV is append-only (survives crashes), HLS writes `hls-000001.ts…` + `hls.m3u8` aligned on key frames (`[hls] seg_duration`, `seg_num`).
 - Recording resumes automatically after a publisher reconnectes; `protocol.enable_mp4` / `enable_flv_record` enable always-on recording at startup (`*_ai` overlay streams are skipped).
 

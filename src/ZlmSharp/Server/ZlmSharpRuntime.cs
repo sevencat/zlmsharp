@@ -1,12 +1,11 @@
-using NLog.Config;
 using ZlmSharp.Configuration;
-using ZlmSharp.Server.Logging;
 
 namespace ZlmSharp.Server;
 
 /// <summary>
-/// 运行期配置快照：ini + .env + 最终 AppOptions + NLog 配置。
+/// 运行期配置快照：ini + .env + 最终 AppOptions。
 /// 独立运行与嵌入宿主共用同一份，保证行为一致。
+/// 日志实现由宿主自行装配，本快照不承载任何日志框架配置。
 /// </summary>
 public sealed class ZlmSharpRuntime
 {
@@ -17,8 +16,7 @@ public sealed class ZlmSharpRuntime
         string? configPath,
         string? envPath,
         bool configCreated,
-        bool envCreated,
-        LoggingConfiguration? nlogConfiguration)
+        bool envCreated)
     {
         Options = options;
         Document = document;
@@ -27,7 +25,6 @@ public sealed class ZlmSharpRuntime
         EnvPath = envPath;
         ConfigCreated = configCreated;
         EnvCreated = envCreated;
-        NLogConfiguration = nlogConfiguration;
     }
 
     public AppOptions Options { get; }
@@ -43,8 +40,6 @@ public sealed class ZlmSharpRuntime
     public bool ConfigCreated { get; }
 
     public bool EnvCreated { get; }
-
-    internal LoggingConfiguration? NLogConfiguration { get; }
 
     public static ZlmSharpRuntime Create(ZlmSharpOptions settings)
     {
@@ -76,8 +71,6 @@ public sealed class ZlmSharpRuntime
 
         settings.ConfigureOptions?.Invoke(options);
 
-        var nlog = settings.ConfigureLogging ? NLogSetup.Create(options) : null;
-
-        return new ZlmSharpRuntime(options, document, dotEnv, configPath, envPath, configCreated, envCreated, nlog);
+        return new ZlmSharpRuntime(options, document, dotEnv, configPath, envPath, configCreated, envCreated);
     }
 }

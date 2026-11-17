@@ -4,7 +4,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using NLog.Extensions.Logging;
 using ZlmSharp.Api;
 using ZlmSharp.Configuration;
 using ZlmSharp.Http;
@@ -99,20 +98,6 @@ public static class ZlmSharpHostingExtensions
                     Enhanced = runtime.Options.Rtmp.Enhanced,
                 });
         });
-
-        if (runtime.NLogConfiguration is { } nlogConfiguration)
-        {
-            services.AddLogging(logging =>
-            {
-                if (settings.ClearOtherLoggingProviders)
-                {
-                    logging.ClearProviders();
-                }
-
-                logging.AddNLog(nlogConfiguration);
-                logging.SetMinimumLevel(MsLogLevel.Trace);
-            });
-        }
 
         if (runtime.Options.Proxy.Enable)
         {

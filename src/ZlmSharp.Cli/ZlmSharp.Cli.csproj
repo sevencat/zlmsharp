@@ -29,6 +29,12 @@
     <ProjectReference Include="..\ZlmSharp.Extra\ZlmSharp.Extra.csproj" />
   </ItemGroup>
 
+  <!-- 日志实现由宿主装配，媒体库不再引用 -->
+  <ItemGroup>
+    <PackageReference Include="NLog" Version="6.2.2" />
+    <PackageReference Include="NLog.Extensions.Logging" Version="6.2.2" />
+  </ItemGroup>
+
   <!-- NLog 大量使用反射（布局渲染器/目标工厂），NativeAOT 下整体保留，避免运行期丢失类型 -->
   <ItemGroup>
     <TrimmerRootAssembly Include="NLog" />

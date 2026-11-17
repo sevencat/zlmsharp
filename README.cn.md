@@ -293,8 +293,8 @@ ini 里所有相对路径（`./www`、`./log`、`./WebUI`、`./www/snap/`）都�
 | `enable_fmp4` | `0` | 是否生成 fMP4 |
 | `hls_demand` / `rtsp_demand` / `rtmp_demand` / `ts_demand` / `fmp4_demand` | `0` | 按需生成：有人看才转该协议 |
 | `mp4_max_second` | `3600` | MP4 单文件最长秒数，超过自动切片 |
-| `mp4_save_path` | `./www` | 录像保存根目录（可用 `ZLM_RECORD_ROOT` 覆盖） |
-| `hls_save_path` | `./www` | HLS 输出目录 |
+| `mp4_save_path` | `./www` | MP4/FLV 录像保存根目录（可用 `ZLM_RECORD_ROOT` 覆盖） |
+| `hls_save_path` | 空 = 与 `mp4_save_path` 相同 | HLS 输出根目录（`{app}/{stream}/hls/`），可把 HLS 放到另一块盘 |
 
 ### `[proxy]`（拉流代理）
 
@@ -494,8 +494,10 @@ onDemandProxy.Unregister(StreamKey.Create(null, "live", "cam3"));
 
 ## 录制
 
-- `startRecord?app=&stream=&type=&max_second=` 对在线流开始录制；文件落在 `ZLM_RECORD_ROOT`（回退 `protocol.mp4_save_path`）下的 `app/stream/yyyy-MM-dd/`。
+- `startRecord?app=&stream=&type=&max_second=` 对在线流开始录制；文件落在 `ZLM_RECORD_ROOT`（回退 `protocol.mp4_save_path`，再回退 `./www`）下的 `app/stream/yyyy-MM-dd/`。
+- HLS 落在 `{hls_save_path}/{app}/{stream}/hls/`；`protocol.hls_save_path` 留空表示与 MP4/FLV 同根，`ZLM_RECORD_ROOT` 会同时覆盖二者（相对路径一律按 exe 所在目录解析）。
 - 接口返回的 `mp4Path` / `flvPath` / `hlsPath` 是**相对录像根目录的归一化路径**（`/` 分隔、不含盘符与根前缀，如 `live/cam/2026-11-04/20-15-08-001.mp4`），拼 `http://host:port/record/{路径}` 即可播放或下载（`getMp4RecordFile` 的 `rootPath` 同理）。
+- HTTP 访问方式不变，仍是 `/record/{相对路径}`（前端无需改动）；可配的只是磁盘上的存放位置。`hls_save_path` 指向录像根目录之外时，`hlsPath` 依旧是归一化路径、按 HLS 根目录解析，`/record/{hlsPath}` 照旧能播。
 - MP4 走 AVCC（`avcC` + `esds`），FLV 是追加式（崩溃可播），HLS 按关键帧对齐产出 `hls-000001.ts…` + `hls.m3u8`（`[hls] seg_duration`、`seg_num`）。
 - 推流端断线重推后会自动续录；`protocol.enable_mp4` / `enable_flv_record` 打开时开机自动录（跳过 `*_ai` 叠加流）。
 

@@ -23,6 +23,7 @@ internal sealed class RecorderSession : IDisposable
     private readonly RecordFormat _formats;
     private readonly int _maxSeconds;
     private readonly string _root;
+    private readonly string _hlsRoot;
     private readonly ILogger? _logger;
     private readonly VideoCodecConfig _videoConfig;
     private readonly int _width;
@@ -57,13 +58,15 @@ internal sealed class RecorderSession : IDisposable
         string root,
         ILogger? logger,
         int hlsSegmentSeconds = 5,
-        int hlsSegmentCount = 5)
+        int hlsSegmentCount = 5,
+        string? hlsRoot = null)
     {
         _key = key;
         _source = source;
         _formats = formats;
         _maxSeconds = Math.Max(0, maxSeconds);
         _root = root;
+        _hlsRoot = string.IsNullOrWhiteSpace(hlsRoot) ? root : hlsRoot;
         _logger = logger;
         _hlsSegmentSeconds = Math.Max(1, hlsSegmentSeconds);
         _hlsSegmentCount = Math.Max(2, hlsSegmentCount);
@@ -104,7 +107,7 @@ internal sealed class RecorderSession : IDisposable
         if (_formats.HasFlag(RecordFormat.Hls))
         {
             _hls = new HlsPackage(
-                RecordPaths.BuildHlsDirectory(_root, _key),
+                RecordPaths.BuildHlsDirectory(_hlsRoot, _key),
                 "hls",
                 _hlsSegmentSeconds,
                 _hlsSegmentCount,

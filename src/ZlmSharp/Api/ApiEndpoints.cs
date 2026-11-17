@@ -937,30 +937,11 @@ public static class ApiEndpoints
         ToRecordUrlPath(status.HlsPath, options));
 
     /// <summary>
-    /// 文件系统绝对路径 → 相对录像根目录的归一化路径（<c>/</c> 分隔、无盘符/前缀），
+    /// 文件系统绝对路径 → 相对录像根目录（或 HLS 根目录）的归一化路径（<c>/</c> 分隔、无盘符/前缀），
     /// 前端拼 <c>/record/{path}</c> 即可访问；越界或未配置时返回 null。
     /// </summary>
-    private static string? ToRecordUrlPath(string? absolutePath, AppOptions options)
-    {
-        if (string.IsNullOrEmpty(absolutePath))
-        {
-            return null;
-        }
-
-        var root = RecordPaths.ResolveRoot(options);
-        var full = Path.GetFullPath(absolutePath);
-        var rootWithSeparator = root.EndsWith(Path.DirectorySeparatorChar)
-            ? root
-            : root + Path.DirectorySeparatorChar;
-        if (!full.StartsWith(rootWithSeparator, StringComparison.OrdinalIgnoreCase) &&
-            !string.Equals(full, root, StringComparison.OrdinalIgnoreCase))
-        {
-            return null;
-        }
-
-        var relative = Path.GetRelativePath(root, full);
-        return relative == "." ? null : relative.Replace('\\', '/');
-    }
+    private static string? ToRecordUrlPath(string? absolutePath, AppOptions options) =>
+        RecordPaths.TryGetRelativePath(options, absolutePath);
 
     /// <summary>录像任务列表（<c>getRecordList</c>）。</summary>
     private static async Task GetRecordListAsync(HttpContext context, AppOptions options, RecorderManager? recorder)

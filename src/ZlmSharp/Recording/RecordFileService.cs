@@ -4,16 +4,24 @@ namespace ZlmSharp.Recording;
 
 /// <summary>
 /// 录像文件浏览/清理（<c>getMp4RecordFile</c> / <c>deleteRecordFile</c>）。
-/// 所有路径都限制在录像根目录内，避免目录穿越删除任意文件。
+/// 所有路径都限制在录像根目录（以及单独配置的 HLS 根目录）内，避免目录穿越删除任意文件。
+/// 浏览/删除按录像根目录组织；<c>protocol.hls_save_path</c> 指向其他目录时，
+/// HLS 文件仍可按 <c>hlsPath</c> 播放（解析时两个根都会尝试）。
 /// </summary>
 public sealed class RecordFileService
 {
     public RecordFileService(AppOptions options)
     {
         Root = RecordPaths.ResolveRoot(options);
+        HlsRoot = RecordPaths.ResolveHlsRoot(options);
     }
 
     public string Root { get; }
+
+    /// <summary>HLS 输出根目录；未单独配置时与 <see cref="Root"/> 相同。</summary>
+    public string HlsRoot { get; }
+
+    private bool SeparatedHlsRoot => !string.Equals(HlsRoot, Root, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// 列出录像文件。
@@ -58,26 +66,19 @@ public sealed class RecordFileService
         return new RecordBrowseResult(relative, files, Directories: false);
     }
 
-    /// <summary>把绝对路径转成相对录像根目录的归一化路径（<c>/</c> 分隔）；不在根目录内返回 null。</summary>
+    /// <summary>
+    /// 把绝对路径转成相对录像根目录（或 HLS 根目录）的归一化路径（<c>/</c> 分隔）；
+    /// 两个根都不包含它时返回 null。
+    /// </summary>
     public string? ToRelativePath(string? absolutePath)
     {
-        if (string.IsNullOrWhiteSpace(absolutePath))
+        var relative = RecordPaths.RelativeTo(Root, absolutePath);
+        if (!string.IsNullOrEmpty(relative))
         {
-            return null;
+            return relative;
         }
 
-        var full = Path.GetFullPath(absolutePath);
-        var rootWithSeparator = Root.EndsWith(Path.DirectorySeparatorChar)
-            ? Root
-            : Root + Path.DirectorySeparatorChar;
-        if (!full.StartsWith(rootWithSeparator, StringComparison.OrdinalIgnoreCase) &&
-            !string.Equals(full, Root, StringComparison.OrdinalIgnoreCase))
-        {
-            return null;
-        }
-
-        var relative = Path.GetRelativePath(Root, full);
-        return relative == "." ? string.Empty : relative.Replace('\\', '/');
+        return SeparatedHlsRoot ? RecordPaths.RelativeTo(HlsRoot, absolutePath) : relative;
     }
 
     /// <summary>把相对路径解析成根目录内的绝对文件路径；越界或不存在返回 null。</summary>
@@ -131,7 +132,7 @@ public sealed class RecordFileService
         return ResolveSafePath(Path.Combine([.. segments]));
     }
 
-    /// <summary>把相对路径解析成根目录内的绝对路径；越界返回 null。</summary>
+    /// <summary>把相对路径解析成根目录（或 HLS 根目录）内的绝对路径；越界返回 null。</summary>
     private string? ResolveSafePath(string relativePath)
     {
         if (string.IsNullOrWhiteSpace(relativePath))
@@ -139,14 +140,39 @@ public sealed class RecordFileService
             return null;
         }
 
-        var combined = Path.GetFullPath(Path.Combine(Root, relativePath));
-        var rootWithSeparator = Root.EndsWith(Path.DirectorySeparatorChar)
-            ? Root
-            : Root + Path.DirectorySeparatorChar;
+        var primary = ResolveUnder(Root, relativePath);
+        if (!SeparatedHlsRoot)
+        {
+            return primary is not null && Exists(primary) ? primary : null;
+        }
 
-        return combined.StartsWith(rootWithSeparator, StringComparison.OrdinalIgnoreCase) ||
-               string.Equals(combined, Root, StringComparison.OrdinalIgnoreCase)
-            ? combined
-            : null;
+        var secondary = ResolveUnder(HlsRoot, relativePath);
+
+        // 两个根都可能有同名相对路径：以实际存在的文件为准，都存在时录像根优先
+        if (primary is not null && Exists(primary))
+        {
+            return primary;
+        }
+
+        if (secondary is not null && Exists(secondary))
+        {
+            return secondary;
+        }
+
+        return null;
     }
+
+    private static string? ResolveUnder(string root, string relativePath)
+    {
+        var combined = Path.GetFullPath(Path.Combine(root, relativePath));
+        return IsUnder(root, combined) ? combined : null;
+    }
+
+    private static bool Exists(string path) => File.Exists(path) || Directory.Exists(path);
+
+    private static bool IsUnder(string root, string fullPath) =>
+        string.Equals(fullPath, root, StringComparison.OrdinalIgnoreCase) ||
+        fullPath.StartsWith(
+            root.EndsWith(Path.DirectorySeparatorChar) ? root : root + Path.DirectorySeparatorChar,
+            StringComparison.OrdinalIgnoreCase);
 }

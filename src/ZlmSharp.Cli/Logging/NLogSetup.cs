@@ -5,11 +5,12 @@ using NLog.Targets;
 using ZlmSharp.Configuration;
 using NLogLogLevel = NLog.LogLevel;
 
-namespace ZlmSharp.Server.Logging;
+namespace ZlmSharp.Cli;
 
 /// <summary>
 /// NLog 程序化配置（不读 nlog.config，避免运行时反射加载类型，NativeAOT 友好）。
 /// 目标：控制台 + 按大小滚动的文件；级别与路径来自 zlmsharp.ini 的 [log]。
+/// 独立宿主（zlmsharp / zlmsharp-libav）各自在启动时装配，媒体库本身不涉及日志实现。
 /// </summary>
 internal static class NLogSetup
 {

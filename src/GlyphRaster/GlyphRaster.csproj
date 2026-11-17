@@ -10,11 +10,18 @@
     <AssemblyName>GlyphRaster</AssemblyName>
     <PackageId>Sevencat.GlyphRaster</PackageId>
     <Authors>sevencat</Authors>
+    <Description>纯托管 TrueType 文本渲染。字体方案照搬 OpenCV 5 的 UniFont（内嵌文泉驿微米黑、运行时解压），但不需要 OpenCV 那一整套原生包：单 DLL、零依赖，把中英文标签画到 RGB24/BGRA32 像素缓冲，带抗锯齿，也能导出矢量轮廓。</Description>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="ZlmSharp.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- README 随包发布，NuGet 页面直接展示 -->
+    <None Include="README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
 
   <ItemGroup>

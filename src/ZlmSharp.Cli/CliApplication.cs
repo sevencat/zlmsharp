@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using NLog.Extensions.Logging;
 using ZlmSharp.Configuration;
 using ZlmSharp.Extra;
 using ZlmSharp.Server;
@@ -123,13 +124,16 @@ internal static class CliApplication
         // 不读 appsettings.json：配置全部来自 zlmsharp.ini + .env
         builder.Configuration.Sources.Clear();
 
+        // 日志由宿主统一装配（媒体库只依赖 Microsoft.Extensions.Logging 抽象）
+        builder.Logging.ClearProviders();
+        builder.Logging.AddNLog(NLogSetup.Create(config.Options));
+        builder.Logging.SetMinimumLevel(LogLevel.Trace);
+
         builder.Services.AddZlmSharp(options =>
         {
             options.Options = config.Options;
             options.Document = config.Document;
             options.DotEnv = config.DotEnv;
-            options.ConfigureLogging = true;
-            options.ClearOtherLoggingProviders = true;
             options.RegisterStreamListeners = true;
         });
 
