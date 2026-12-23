@@ -6,44 +6,12 @@
         <div class="panel-title">拉流代理</div>
         <span class="muted">RTSP / RTMP → 本地流</span>
         <q-space />
+        <q-btn unelevated dense no-caps color="primary" icon="plus" label="添加代理" @click="openProxyDialog" />
         <q-btn dense flat round icon="refresh" :loading="busy === 'loadProxy'" @click="loadProxies">
           <q-tooltip>刷新列表</q-tooltip>
         </q-btn>
       </div>
       <q-separator />
-
-      <div class="q-pa-md">
-        <div class="row q-col-gutter-sm items-center">
-          <div class="col-12 col-sm-2">
-            <q-input v-model="proxyForm.app" dense outlined label="app" />
-          </div>
-          <div class="col-12 col-sm-2">
-            <q-input v-model="proxyForm.stream" dense outlined label="stream" />
-          </div>
-          <div class="col-12 col-sm">
-            <q-input
-              v-model="proxyForm.url"
-              dense
-              outlined
-              label="源地址"
-              placeholder="rtsp://user:pass@host/stream 或 rtmp://..."
-              @keyup.enter="addProxy"
-            />
-          </div>
-          <div class="col-auto">
-            <q-btn unelevated dense no-caps color="primary" icon="plus" label="添加" :loading="busy === 'addProxy'" @click="addProxy" />
-          </div>
-        </div>
-
-        <div class="row q-col-gutter-md items-center q-mt-xs">
-          <div class="col-auto">
-            <q-toggle v-model="proxyForm.keep" dense color="primary" label="常驻（无人观看也不回收）" :disable="proxyForm.onDemand" />
-          </div>
-          <div class="col-auto">
-            <q-toggle v-model="proxyForm.onDemand" dense color="primary" label="按需拉流（有人点播才拉）" />
-          </div>
-        </div>
-      </div>
 
       <q-table
         :rows="proxies"
@@ -110,42 +78,12 @@
         <div class="panel-title">RTMP 转推</div>
         <span class="muted">把本地流推到远端 RTMP 服务器</span>
         <q-space />
+        <q-btn unelevated dense no-caps color="primary" icon="play" label="开始转推" @click="openPushDialog" />
         <q-btn dense flat round icon="refresh" :loading="busy === 'loadPush'" @click="loadPushes">
           <q-tooltip>刷新列表</q-tooltip>
         </q-btn>
       </div>
       <q-separator />
-
-      <div class="q-pa-md">
-        <div class="row q-col-gutter-sm items-center">
-          <div class="col-12 col-sm-2">
-            <q-input v-model="pushForm.app" dense outlined label="app" />
-          </div>
-          <div class="col-12 col-sm-2">
-            <q-input v-model="pushForm.stream" dense outlined label="stream" />
-          </div>
-          <div class="col-12 col-sm">
-            <q-input
-              v-model="pushForm.url"
-              dense
-              outlined
-              label="目标地址"
-              placeholder="rtmp://host/app/stream"
-              @keyup.enter="addPush"
-            />
-          </div>
-          <div class="col-auto">
-            <q-btn unelevated dense no-caps color="primary" icon="play" label="开始转推" :loading="busy === 'addPush'" @click="addPush" />
-          </div>
-        </div>
-
-        <q-banner v-if="pushError" dense rounded class="bg-negative text-white q-mt-md">
-          <template #avatar>
-            <q-icon name="alert" />
-          </template>
-          {{ pushError }}
-        </q-banner>
-      </div>
 
       <q-table
         :rows="pushes"
@@ -199,6 +137,98 @@
         </template>
       </q-table>
     </div>
+
+    <q-dialog v-model="proxyDialog" @hide="proxyError = ''">
+      <q-card class="form-card">
+        <q-card-section class="row items-center q-pb-none">
+          <q-icon name="broadcast" size="18px" class="q-mr-sm text-primary" />
+          <div class="text-subtitle2">添加拉流代理</div>
+          <q-space />
+          <q-btn flat dense round icon="close" v-close-popup />
+        </q-card-section>
+        <q-card-section class="q-gutter-y-sm">
+          <q-input v-model="proxyForm.app" dense outlined label="app" />
+          <q-input v-model="proxyForm.stream" dense outlined label="stream" autofocus />
+          <q-input
+            v-model="proxyForm.url"
+            dense
+            outlined
+            label="源地址"
+            placeholder="rtsp://user:pass@host/stream 或 rtmp://..."
+            @keyup.enter="addProxy"
+          />
+          <div class="row q-col-gutter-md items-center">
+            <div class="col-auto">
+              <q-toggle v-model="proxyForm.keep" dense color="primary" label="常驻（无人观看也不回收）" :disable="proxyForm.onDemand" />
+            </div>
+            <div class="col-auto">
+              <q-toggle v-model="proxyForm.onDemand" dense color="primary" label="按需拉流（有人点播才拉）" />
+            </div>
+          </div>
+          <q-banner v-if="proxyError" dense rounded class="bg-negative text-white">
+            <template #avatar>
+              <q-icon name="alert" />
+            </template>
+            {{ proxyError }}
+          </q-banner>
+        </q-card-section>
+        <q-card-actions align="right">
+          <q-btn flat no-caps label="取消" v-close-popup />
+          <q-btn
+            unelevated
+            no-caps
+            color="primary"
+            icon="plus"
+            label="添加"
+            :loading="busy === 'addProxy'"
+            :disable="!proxyForm.stream.trim() || !proxyForm.url.trim()"
+            @click="addProxy"
+          />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
+    <q-dialog v-model="pushDialog" @hide="pushError = ''">
+      <q-card class="form-card">
+        <q-card-section class="row items-center q-pb-none">
+          <q-icon name="flash" size="18px" class="q-mr-sm text-primary" />
+          <div class="text-subtitle2">开始 RTMP 转推</div>
+          <q-space />
+          <q-btn flat dense round icon="close" v-close-popup />
+        </q-card-section>
+        <q-card-section class="q-gutter-y-sm">
+          <q-input v-model="pushForm.app" dense outlined label="app" />
+          <q-input v-model="pushForm.stream" dense outlined label="stream" autofocus />
+          <q-input
+            v-model="pushForm.url"
+            dense
+            outlined
+            label="目标地址"
+            placeholder="rtmp://host/app/stream"
+            @keyup.enter="addPush"
+          />
+          <q-banner v-if="pushError" dense rounded class="bg-negative text-white">
+            <template #avatar>
+              <q-icon name="alert" />
+            </template>
+            {{ pushError }}
+          </q-banner>
+        </q-card-section>
+        <q-card-actions align="right">
+          <q-btn flat no-caps label="取消" v-close-popup />
+          <q-btn
+            unelevated
+            no-caps
+            color="primary"
+            icon="play"
+            label="开始转推"
+            :loading="busy === 'addPush'"
+            :disable="!pushForm.stream.trim() || !pushForm.url.trim()"
+            @click="addPush"
+          />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
   </div>
 </template>
 
@@ -214,6 +244,9 @@ const proxies = ref<ProxyState[]>([])
 const pushes = ref<PushState[]>([])
 const busy = ref('')
 const pushError = ref('')
+const proxyError = ref('')
+const proxyDialog = ref(false)
+const pushDialog = ref(false)
 
 const proxyForm = reactive({ app: 'live', stream: '', url: '', keep: false, onDemand: false })
 const pushForm = reactive({ app: 'live', stream: '', url: '' })
@@ -255,9 +288,15 @@ async function loadProxies() {
   }
 }
 
+function openProxyDialog() {
+  proxyError.value = ''
+  proxyDialog.value = true
+}
+
 async function addProxy() {
   if (!proxyForm.stream.trim() || !proxyForm.url.trim()) return
   busy.value = 'addProxy'
+  proxyError.value = ''
   try {
     await call('addStreamProxy', {
       app: proxyForm.app,
@@ -268,9 +307,12 @@ async function addProxy() {
     })
     proxyForm.stream = ''
     proxyForm.url = ''
+    proxyDialog.value = false
     toast('success', proxyForm.onDemand ? '已登记按需拉流（有人点播时才拉）' : '拉流代理已添加')
     await loadProxies()
   } catch (error) {
+    // 同时写入请求日志；对话框内再显示一份，避免失败看起来“没反应”
+    proxyError.value = error instanceof Error ? error.message : String(error)
     toastError(error, '添加代理')
   } finally {
     busy.value = ''
@@ -301,6 +343,11 @@ async function loadPushes() {
   }
 }
 
+function openPushDialog() {
+  pushError.value = ''
+  pushDialog.value = true
+}
+
 async function addPush() {
   if (!pushForm.stream.trim() || !pushForm.url.trim()) return
   busy.value = 'addPush'
@@ -309,10 +356,11 @@ async function addPush() {
     await call('startPush', { app: pushForm.app, stream: pushForm.stream, url: pushForm.url })
     pushForm.stream = ''
     pushForm.url = ''
+    pushDialog.value = false
     toast('success', '转推已开始')
     await loadPushes()
   } catch (error) {
-    // 同时写入请求日志；这里额外留在表单下方，避免失败看起来“没反应”
+    // 同时写入请求日志；对话框内再显示一份，避免失败看起来“没反应”
     pushError.value = error instanceof Error ? error.message : String(error)
     toastError(error, '开始转推')
   } finally {

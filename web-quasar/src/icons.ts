@@ -41,6 +41,7 @@ import {
   mdiStop,
   mdiThemeLightDark,
   mdiVideo,
+  mdiViewGrid,
   mdiWeatherNight,
   mdiWhiteBalanceSunny,
 } from '@mdi/js'
@@ -87,6 +88,7 @@ export const customIcons: Record<string, string> = {
   'theme-light': mdiWhiteBalanceSunny,
   'theme-system': mdiThemeLightDark,
   video: mdiVideo,
+  'view-grid': mdiViewGrid,
 }
 
 /**

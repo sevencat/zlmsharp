@@ -391,6 +391,12 @@ body {
   max-width: 96vw;
 }
 
+/* 新增表单对话框（拉流代理 / RTMP 转推等） */
+.form-card {
+  width: 460px;
+  max-width: 92vw;
+}
+
 .flv-player video {
   width: 100%;
   max-height: 62vh;

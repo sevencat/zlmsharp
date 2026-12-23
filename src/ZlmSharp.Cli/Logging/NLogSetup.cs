@@ -35,7 +35,18 @@ internal static class NLogSetup
             targets.Add(new ColoredConsoleTarget("console")
             {
                 Layout = Layout,
-                UseDefaultRowHighlightingRules = true,
+                // 显式分级着色：INFO 用终端默认前景色（浅色/深色主题下都可读），
+                // 避免 NLog 默认规则把 INFO 写成纯白，在浅色终端里变成一片浅灰。
+                UseDefaultRowHighlightingRules = false,
+                RowHighlightingRules =
+                {
+                    new ConsoleRowHighlightingRule("level == LogLevel.Trace", ConsoleOutputColor.DarkGray, ConsoleOutputColor.NoChange),
+                    new ConsoleRowHighlightingRule("level == LogLevel.Debug", ConsoleOutputColor.Gray, ConsoleOutputColor.NoChange),
+                    new ConsoleRowHighlightingRule("level == LogLevel.Info", ConsoleOutputColor.NoChange, ConsoleOutputColor.NoChange),
+                    new ConsoleRowHighlightingRule("level == LogLevel.Warn", ConsoleOutputColor.DarkYellow, ConsoleOutputColor.NoChange),
+                    new ConsoleRowHighlightingRule("level == LogLevel.Error", ConsoleOutputColor.Red, ConsoleOutputColor.NoChange),
+                    new ConsoleRowHighlightingRule("level == LogLevel.Fatal", ConsoleOutputColor.Red, ConsoleOutputColor.White),
+                },
                 DetectConsoleAvailable = true,
                 AutoFlush = true,
             });
